@@ -24,16 +24,16 @@ get_full_data <- function(dgp, J = 50, N_mean = 200, N_sd = 10,  b0 = 0.01, bA =
   
   # observed Delta2
   full_data$Delta2  <- ifelse(full_data$A == 1, full_data$Delta2_1, full_data$Delta2_0)
-                                                 Y2_star))
-  full_data$Y2 <- with(full_data,
-                       ifelse(Delta == 0,                  NA_real_,        # off-rule at stage 1 — value ignored
-                              ifelse(Y1 == 0 & Delta==1,                     0,               # Y1=0 (screened): deterministic 0 under rule
-                                     ifelse(Delta2 == 1,                 Y2_star,         # Y1=1 and measured
-                                            NA_real_)))      # Y1=1 and unmeasured: true missingness
-                       
-  )
-  
-  full_data
+  Y2_star))
+full_data$Y2 <- with(full_data,
+                     ifelse(Delta == 0,                  NA_real_,        # off-rule at stage 1 — value ignored
+                            ifelse(Y1 == 0 & Delta==1,                     0,               # Y1=0 (screened): deterministic 0 under rule
+                                   ifelse(Delta2 == 1,                 Y2_star,         # Y1=1 and measured
+                                          NA_real_)))      # Y1=1 and unmeasured: true missingness
+                     
+)
+
+full_data
 }
 
 
@@ -72,7 +72,7 @@ generate_cluster <- function(dgp, N, j, verbose, b0 = 0.01, bA = 0.6) {
                           L = L_1, Y1_star = Y1_star,  UY2 = UY2)
   Y2star_0 <- get_Y2_star(dgp, A = 0, W1, W2, W3, E1, E2, UE1, UE2,
                           L = L_0, Y1_star = Y1_star,  UY2 = UY2)
-
+  
   
   
   Delta2_1 <- get_delta2(dgp, A=1, W1, W2, W3, E1, E2, UE1, UE2,
@@ -115,7 +115,7 @@ get_Y2_star <- function(dgp, A, W1, W2, W3, E1, E2, UE1, UE2, L,
     pY2 <- plogis(0.2  + 2*L + 1*W1 + 0.5*W2 + 0.6*W3 -0.2*E1 + 0.2*E2)
   }
   if (verbose) { print(summary(pY2)); hist(pY2) }
-
+  
   ifelse(Y1_star == 1, as.numeric(UY2 < pY2), 0)
 }
 
@@ -171,7 +171,7 @@ get_delta <- function(dgp, A, E1, E2, W1, W2, W3, UE1, UE2, UDelta,b0 = 0.01,
   
   if (dgp == "main") {
     pscore_delta <- plogis(
-    b0 + bA*A + 0.5*W1 + 0.4*W2 -
+      b0 + bA*A + 0.5*W1 + 0.4*W2 -
         0.4*A*W3 + 0.4*(1-A)*W3 + 0.1*UE1 + 0.1*UE2
     )
   } else {
