@@ -153,4 +153,4 @@ Two-Stage TMLE takes about a few seconds per trial depending on if you are using
 
 ## Citation
 
-*TODO: add the paper citation once available.*
+*TODO:To add arxiv link when available.*
