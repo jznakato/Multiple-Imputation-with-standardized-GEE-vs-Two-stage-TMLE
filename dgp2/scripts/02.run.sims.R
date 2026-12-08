@@ -12,10 +12,14 @@ Sys.setenv(OMP_NUM_THREADS = 1, OPENBLAS_NUM_THREADS = 1, MKL_NUM_THREADS = 1)
 library(future.apply)
 
 ## ---- paths -------------------------------------------------------------------
-base_dir <- "/home/jznakato/MI_vs_TMLE_DGP2"
-code_dir <- base_dir                         # folder holding your .R files
+
+
+
+library(here)
 scen     <- "dgp2_main_J100_b0-1_bA1.5"
-data_dir <- file.path(base_dir, "sim_data", scen)
+data_dir <- here("output", "dgp2", "sim_data", scen)
+
+
 
 ## ---- estimator settings ----------------------------------------------------------
 s <- list(SL.library             = c("SL.glm", "SL.earth", "SL.mean","SL.gam"),
@@ -28,13 +32,13 @@ s$SL.library <- "SL.glm"
 s$sl_name    <- "glm"
 ## new run_label, e.g. paste0(..., "_tmle_glm_only"), so it gets its own folder
 
-# run_label <- sprintf("m%d_maxit%d_AL-%s_%s_exch_v2", s$m, s$maxit_fcs,
-#                      s$nonpassive_interaction, paste(s$sl_name, collapse = "+"))
+ run_label <- sprintf("m%d_maxit%d_AL-%s_%s_exch_v2", s$m, s$maxit_fcs,
+                      s$nonpassive_interaction, paste(s$sl_name, collapse = "+"))
 
-run_label <- "tmle_glm_only" 
+#run_label <- "tmle_glm_only" 
 
 
-res_dir <- file.path(base_dir, "sim_results", scen, run_label)
+res_dir <- here("output", "dgp2", "sim_results", scen, run_label)
 dir.create(res_dir, recursive = TRUE, showWarnings = FALSE)
 saveRDS(s, file.path(res_dir, "estimator_settings.rds"))
 message("Results go to: ", normalizePath(res_dir))
@@ -49,19 +53,23 @@ psi <- c(RD_indiv  = truth$RD.ind,    RR_indiv  = truth$RR.ind,
 
 
 ## ---- code loader (runs on each worker) ---------------------------------------------
+
+code_files <- c(
+  here("R", "stage2.R"), here("R", "tmle.R"),
+  here("R", "aps.update.R"), here("R", "MRStdCRT.fix.R"),
+  here("dgp2", "R", "generate.data.R"), here("dgp2", "R", "do.stage1.R"),
+  here("dgp2", "R", "do.mi.R"),
+  here("dgp2", "R", "estimators.R")          # always last
+)
+
 load_code <- function() {
   suppressPackageStartupMessages({
     library(dplyr); library(mice); library(miceadds); library(lme4)
     library(ltmle); library(MRStdCRT); library(SuperLearner)
   })
-  files <- c("generate_data_v3.R", "do.stage1.R", "stage2/stage2.R",
-             "stage2/tmle.R", "aps.update.R", "run.estimators.R",
-             "do.mi.R", "MRStdCRT_fix.R",
-             "02_estimators_v2.R")                 # always last
-  for (f in files) source(file.path(code_dir, f), local = globalenv())
+  for (f in code_files) source(f, local = globalenv())
 }
 load_code()
-
 ## ---- one trial -----------------------------------------------------------------------
 run_one_rep <- function(r) {
   out_file <- file.path(res_dir, sprintf("res_%03d.rds", r))
@@ -73,7 +81,7 @@ run_one_rep <- function(r) {
   status <- tryCatch({
     O   <- readRDS(file.path(data_dir, sprintf("rep_%03d.rds", r)))
     out <- do.call("run_all_estimators",
-                   list(O = O, psi = psi, s = s, rep = r,estimators = "tmle", seed = 100000 + 10 * r))
+                   list(O = O, psi = psi, s = s, rep = r, seed = 100000 + 10 * r))
     saveRDS(out, out_file)
     "done"
   }, error = function(e) {
@@ -131,6 +139,4 @@ print(Sys.time() - t0)
 
 table(unlist(status))
 list.files(res_dir, pattern = "^ERROR_")     # trials that failed outright
-
-benchmark_summary <- read_csv("~/MI_vs_TMLE_DGP2/sim_results/dgp2_main_J100_b0-1_bA1.5/timing_benchmark_package_m5_maxit10_AL-passive_slGLM/benchmark_summary.csv")
 

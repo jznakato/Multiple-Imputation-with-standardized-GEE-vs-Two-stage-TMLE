@@ -24,23 +24,20 @@ library(MRStdCRT) # for GEE
 library(future.apply)
 library(dplyr)
 
-## load functions to generate the data
-source("generate_DGP1.R")
-## load functions for stage 1 estimation
-source('do.stage1.R')
-## load functions for doing stage 2 estimation
+library(here)
 
-source('stage2.R')
-source('tmle.R')
-source('aps.update.R')
+## shared functions (both DGPs)
+source(here("R", "stage2.R"))
+source(here("R", "tmle.R"))
+source(here("R", "aps.update.R"))
+source(here("R", "MRStdCRT_fix.R"))
 
-## load functions for standardized GEE estimators
-source('std.gee.R')
-source("MRStdCRT_fix.R")
-## load functions for running all the estimators across R iterations
-source('run.estimators.R')
-## load functions for doing imputation
-source('do.mi.R')
+## DGP1-specific functions
+source(here("dgp1", "R", "generate_data.R"))
+source(here("dgp1", "R", "do_stage1.R"))
+source(here("dgp1", "R", "std_gee.R"))
+source(here("dgp1", "R", "do_mi.R"))
+source(here("dgp1", "R", "estimators.R"))
 
 
 # set seed here.
@@ -109,7 +106,8 @@ J <- 100
 R <-500
 
 
-dir.create("res_dgp1_cv_update_slfull", showWarnings = FALSE)
+res_dir <- here("output", "dgp1", "res_dgp1_cv_update_slfull")
+dir.create(res_dir, recursive = TRUE, showWarnings = FALSE)
 
 sim_list <- future_lapply(seq_len(R), function(r) {
   out <- tryCatch(
@@ -120,7 +118,7 @@ sim_list <- future_lapply(seq_len(R), function(r) {
     error = function(e) data.frame(method = NA_character_, error = conditionMessage(e))
   )
   out$iteration <- r
-  saveRDS(out, file.path("res_dgp1_cv_update_slfull", sprintf("res_%03d.rds", r)))
+  saveRDS(out, file.path(res_dir, sprintf("res_%03d.rds", r)))
   out
 }, future.seed = TRUE, future.chunk.size = 1,
 future.packages = c("dplyr", "mice", "miceadds", "MRStdCRT", "ltmle", "lme4", "SuperLearner"))

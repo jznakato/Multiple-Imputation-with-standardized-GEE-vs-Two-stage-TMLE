@@ -24,7 +24,7 @@ get_full_data <- function(dgp, J = 50, N_mean = 200, N_sd = 10,  b0 = 0.01, bA =
   
   # observed Delta2
   full_data$Delta2  <- ifelse(full_data$A == 1, full_data$Delta2_1, full_data$Delta2_0)
-  Y2_star))
+
 full_data$Y2 <- with(full_data,
                      ifelse(Delta == 0,                  NA_real_,        # off-rule at stage 1 — value ignored
                             ifelse(Y1 == 0 & Delta==1,                     0,               # Y1=0 (screened): deterministic 0 under rule
@@ -73,7 +73,7 @@ generate_cluster <- function(dgp, N, j, verbose, b0 = 0.01, bA = 0.6) {
   Y2star_0 <- get_Y2_star(dgp, A = 0, W1, W2, W3, E1, E2, UE1, UE2,
                           L = L_0, Y1_star = Y1_star,  UY2 = UY2)
   
-  
+  UDelta2 <- runif(N, 0, 1) 
   
   Delta2_1 <- get_delta2(dgp, A=1, W1, W2, W3, E1, E2, UE1, UE2,
                          L=L_1, Y1_obs=Delta_1 * Y1_star, Delta=Delta_1, UDelta2=UDelta2)

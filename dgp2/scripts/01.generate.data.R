@@ -1,5 +1,6 @@
 rm(list = ls())
-source("generate_data.R")
+library(here)
+source(here("DGP2", "R", "generate.data.R"))
 
 ## ---- settings -------------------------------------------------------------
 dgp     <- "main"
@@ -12,10 +13,9 @@ R       <- 500
 J_truth <- 5000
 seed0   <- 423
 
- base_dir <- "/home/jznakato/MI_vs_TMLE_DGP2"
- scen     <- sprintf("dgp2_%s_J%d_b0%s_bA%s", dgp, J, b0, bA)
- data_dir <- file.path(base_dir, "sim_data", scen)
- dir.create(data_dir, recursive = TRUE, showWarnings = FALSE)
+scen     <- sprintf("dgp2_%s_J%d_b0%s_bA%s", dgp, J, b0, bA)
+data_dir <- here("output", "dgp2", "sim_data", scen)
+dir.create(data_dir, recursive = TRUE, showWarnings = FALSE)
  ## ---- truth (once) ----------------------------------------------------------
  # set.seed(seed0)
  # truth <- get_truth(dgp = dgp, J = J_truth, N_mean = N_mean, N_sd = N_sd)

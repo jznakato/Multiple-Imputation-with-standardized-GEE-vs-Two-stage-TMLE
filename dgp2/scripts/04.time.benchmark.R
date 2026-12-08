@@ -16,10 +16,11 @@ Sys.setenv(OMP_NUM_THREADS = 1, OPENBLAS_NUM_THREADS = 1, MKL_NUM_THREADS = 1)
 library(future.apply)
 
 ## ---- paths and settings (same as 03_run_sims.R) -------------------------------
-base_dir <- "/home/jznakato/MI_vs_TMLE_DGP2"
-code_dir <- base_dir
+library(here)
 scen     <- "dgp2_main_J100_b0-1_bA1.5"
-data_dir <- file.path(base_dir, "sim_data", scen)
+data_dir <- here("output", "dgp2", "sim_data", scen)
+
+
 
 s <- list(SL.library             = c("SL.glm"),
           sl_name                = "slGLM",
@@ -32,7 +33,7 @@ n_bench   <- 20                     # number of trials to time
 bench_reps <- 1:n_bench
 n_workers <- 20                     # one trial per worker, a single wave
 
-bench_dir <- file.path(base_dir, "sim_results", scen,
+bench_dir <- here("output", "dgp2", "sim_results", scen,
                        sprintf("timing_benchmark_package_m%d_maxit%d_AL-%s_%s",
                                s$m, s$maxit_fcs, s$nonpassive_interaction, s$sl_name))
 dir.create(bench_dir, recursive = TRUE, showWarnings = FALSE)
@@ -45,15 +46,20 @@ psi <- c(RD_indiv  = truth$RD.ind,    RR_indiv  = truth$RR.ind,
          mu1_clust = truth$int.clust, mu0_clust = truth$con.clust)
 
 ## ---- load code (same files as the main run) -------------------------------------
+code_files <- c(
+  here("R", "stage2.R"), here("R", "tmle.R"),
+  here("R", "aps.update.R"), here("R", "MRStdCRT_fix.R"),
+  here("dgp2", "R", "generate.data.R"), here("dgp2", "R", "do.stage1.R"),
+  here("dgp2", "R", "do.mi.R"),
+  here("dgp2", "R", "estimators.R")          # always last
+)
+
 load_code <- function() {
   suppressPackageStartupMessages({
     library(dplyr); library(mice); library(miceadds); library(lme4)
     library(ltmle); library(MRStdCRT); library(SuperLearner)
   })
-  files <- c("generate_data_v3.R", "do.stage1.R", "stage2/stage2.R",
-             "stage2/tmle.R", "aps.update.R", "run.estimators.R",
-             "do.mi.R", "MRStdCRT_fix.R", "02_estimators.R")
-  for (f in files) source(file.path(code_dir, f), local = globalenv())
+  for (f in code_files) source(f, local = globalenv())
 }
 load_code()
 

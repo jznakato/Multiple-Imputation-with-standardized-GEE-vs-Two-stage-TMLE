@@ -64,8 +64,8 @@ make_mi_spec <- function(dat, cluster_var = "id", fcs = FALSE,
 #                  by a placeholder that mice() will overwrite passively
 #   $impmeth    -- method vector for mice()
 #   $predmat    -- predictor matrix for mice()
-#   $where_mat  -- where matrix for mice() (restricts Y2_star imputation
-#                  away from Y1 == 0 rows)
+#    $where_mat  -- where matrix for mice() (impute all missing cells;
+#                  Y2_star draws on Y1 == 0 rows are discarded by the passive Y2 step)
 #
 # Usage (drop-in replacement for make_mi_spec()):
 #
@@ -157,6 +157,11 @@ make_mi_spec_passive <- function(dat,
   # Cluster random intercept for all three 2l.binary models (both versions)
   pred[c("Y1", "L", "Y2_star"), cluster_var] <- -2
   
+  # ----- 4. where matrix ----------------------------------------------------  
+  wh <- is.na(dat)                                                                
+  
+  wh[, "L"]   <- is.na(dat$L)
+  wh[, "A_L"] <- is.na(dat$A_L)
   wh[, "L"]   <- is.na(dat$L)
   wh[, "A_L"] <- is.na(dat$A_L)
   
@@ -286,5 +291,5 @@ pool_rubin <- function(res_imp, true_est, alpha = 0.05) {
   )
 }
 
-### Helper function to run MI twice on one dataset ####
+
 
